@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>For You 💘</title>
+
+<style>
+body {
+  margin: 0;
+  background: radial-gradient(circle, #000, #111);
+  overflow: hidden;
+  font-family: Arial;
+}
+
+canvas {
+  display: block;
+}
+
+#startBtn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 15px 30px;
+  font-size: 18px;
+  background: pink;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.message {
+  position: absolute;
+  color: pink;
+  font-size: 28px;
+  animation: floatUp 2s ease-out forwards;
+}
+
+@keyframes floatUp {
+  0% {opacity:1; transform: translateY(0);}
+  100% {opacity:0; transform: translateY(-120px);}
+}
+</style>
+
+</head>
+<body>
+
+<button id="startBtn">Tap to Start 💖</button>
+<canvas id="game"></canvas>
+
+<audio id="bgMusic" loop>
+  <source src="https://www.bensound.com/bensound-music/bensound-love.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+let mouse = { x: canvas.width/2, y: canvas.height/2 };
+let arrows = [];
+let particles = [];
+
+const messages = [
+  "I love you ❤️",
+  "I miss you 💭",
+  "You're my favorite person 💖",
+  "I think about you all the time 😌",
+  "You make me smile 😊"
+];
+
+const target = {
+  x: canvas.width - 120,
+  y: canvas.height / 2,
+  r: 40
+};
+
+// START BUTTON (needed for mobile audio)
+document.getElementById("startBtn").onclick = () => {
+  document.getElementById("bgMusic").play();
+  document.getElementById("startBtn").style.display = "none";
+};
+
+// INPUT
+function setPos(x, y){
+  mouse.x = x;
+  mouse.y = y;
+}
+
+window.addEventListener("mousemove", e => setPos(e.clientX, e.clientY));
+window.addEventListener("click", shoot);
+
+window.addEventListener("touchmove", e => {
+  const t = e.touches[0];
+  setPos(t.clientX, t.clientY);
+});
+
+window.addEventListener("touchstart", e => {
+  const t = e.touches[0];
+  setPos(t.clientX, t.clientY);
+  shoot();
+});
+
+// SHOOT
+function shoot(){
+  arrows.push({
+    x: 80,
+    y: canvas.height/2,
+    dx: (mouse.x - 80)/15,
+    dy: (mouse.y - canvas.height/2)/15
+  });
+}
+
+// 💌 MESSAGE
+function showMessage(x,y){
+  const msg = document.createElement("div");
+  msg.className = "message";
+  msg.innerText = messages[Math.floor(Math.random()*messages.length)];
+  msg.style.left = x+"px";
+  msg.style.top = y+"px";
+
+  document.body.appendChild(msg);
+  setTimeout(()=> msg.remove(),2000);
+}
+
+// 💥 HEART PARTICLES
+function createHearts(x,y){
+  for(let i=0;i<15;i++){
+    particles.push({
+      x:x,
+      y:y,
+      dx:(Math.random()-0.5)*4,
+      dy:(Math.random()-0.5)*4,
+      life:60
+    });
+  }
+}
+
+function drawParticles(){
+  particles.forEach((p,i)=>{
+    p.x += p.dx;
+    p.y += p.dy;
+    p.life--;
+
+    ctx.fillStyle = "pink";
+    ctx.font = "20px Arial";
+    ctx.fillText("💖", p.x, p.y);
+
+    if(p.life<=0) particles.splice(i,1);
+  });
+}
+
+// DRAW
+function drawBow(){
+  ctx.strokeStyle="white";
+  ctx.beginPath();
+  ctx.moveTo(80, canvas.height/2);
+  ctx.lineTo(mouse.x, mouse.y);
+  ctx.stroke();
+}
+
+function drawTarget(){
+  ctx.beginPath();
+  ctx.arc(target.x,target.y,target.r,0,Math.PI*2);
+  ctx.fillStyle="red";
+  ctx.fill();
+}
+
+function drawArrows(){
+  arrows.forEach((arrow,i)=>{
+    arrow.x += arrow.dx;
+    arrow.y += arrow.dy;
+
+    ctx.fillStyle="yellow";
+    ctx.fillRect(arrow.x,arrow.y,10,2);
+
+    let dx = arrow.x - target.x;
+    let dy = arrow.y - target.y;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+
+    if(dist < target.r){
+      showMessage(target.x,target.y);
+      createHearts(target.x,target.y); // 💥 explosion
+      arrows.splice(i,1);
+    }
+  });
+}
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  drawBow();
+  drawTarget();
+  drawArrows();
+  drawParticles();
+
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
